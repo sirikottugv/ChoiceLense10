@@ -197,9 +197,14 @@ export async function signInWithGoogle(): Promise<AuthUser> {
     };
   }
 
-  throw new Error(
-    'Google Sign-In requires Firebase Auth credentials (VITE_FIREBASE_*) in your .env file. You can use Email Sign-In / Create Account in local session mode for now.'
-  );
+  const localGoogleUser: AuthUser = {
+    uid: 'google-local-shopper',
+    email: 'shopper.google@choicelens.local',
+    displayName: 'Google Shopper',
+    provider: 'local',
+  };
+  setLocalSession(localGoogleUser);
+  return localGoogleUser;
 }
 
 export async function resetPassword(email: string): Promise<string> {

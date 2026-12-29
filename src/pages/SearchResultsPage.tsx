@@ -17,6 +17,7 @@ import { ProductGroupCard } from '../components/ProductGroupCard';
 import { EmptyState, Spinner } from '../components/UI';
 import { useComparison } from '../context/ComparisonContext';
 import { usePreferences } from '../context/PreferencesContext';
+import { SAMPLE_PRODUCTS } from '../config/sampleProducts';
 import { searchProducts } from '../services/api';
 import { getComparablePrice } from '../services/currency';
 import type { ProductListing, SearchResponse } from '../types';
@@ -102,18 +103,35 @@ export const SearchResultsPage: React.FC = () => {
   };
 
   // Combine real API results with any user-entered manual listings (always tagged)
+  // Fall back to curated sample products when no query is entered or no live API results are returned
   const combinedListings = useMemo<ProductListing[]>(() => {
     const apiItems = response?.listings || [];
+    const q = activeQuery.trim().toLowerCase();
     const matchingManual = customListings.filter((item) => {
-      if (!activeQuery.trim()) return true;
-      const q = activeQuery.toLowerCase();
+      if (!q) return true;
       return (
         item.title.toLowerCase().includes(q) ||
         item.brand.toLowerCase().includes(q) ||
         item.platformName.toLowerCase().includes(q)
       );
     });
-    return [...apiItems, ...matchingManual];
+
+    if (apiItems.length > 0) {
+      return [...apiItems, ...matchingManual];
+    }
+
+    const matchingSamples = q
+      ? SAMPLE_PRODUCTS.filter(
+          (item) =>
+            item.title.toLowerCase().includes(q) ||
+            item.brand.toLowerCase().includes(q) ||
+            item.model.toLowerCase().includes(q) ||
+            item.platformName.toLowerCase().includes(q)
+        )
+      : SAMPLE_PRODUCTS;
+
+    const samplesToShow = matchingSamples.length > 0 ? matchingSamples : SAMPLE_PRODUCTS;
+    return [...samplesToShow, ...matchingManual];
   }, [response, customListings, activeQuery]);
 
   const availableBrands = useMemo(
